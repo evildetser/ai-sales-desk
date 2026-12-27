@@ -1,3 +1,5 @@
+import { LANGUAGES } from '../../shared/languages.js';
+
 // The workflows the desk can start. The AI may suggest only tasks with `ai: true`.
 
 export const TASKS = {
@@ -10,7 +12,8 @@ export const TASKS = {
   sale: { title: 'Sale', ai: false, needsProduct: true },
 };
 
-const SALE_NOTE = /^\s*(sold|solgt):/i;
+const SOLD = Object.values(LANGUAGES).map(({ sold }) => sold);
+const SALE_NOTE = new RegExp(`^\\s*(${SOLD.join('|')}):`, 'i');
 
 export const isSaleNote = (text) => SALE_NOTE.test(text);
 

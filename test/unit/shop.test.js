@@ -46,6 +46,13 @@ test('reads sale notes', () => {
   assert.equal(parseSale('Sold: 0 for 100'), null);
 });
 
+test('reads sale notes in every language', () => {
+  assert.deepEqual(parseSale('Sold: 2 chairs for $1,200'), { quantity: 2, total: 1200 });
+  assert.deepEqual(parseSale('Verkauft: 2 für 190'), { quantity: 2, total: 190 });
+  assert.deepEqual(parseSale('Vendido: 1 silla por 95,50 €'), { quantity: 1, total: 95.5 });
+  assert.deepEqual(parseSale('Продано: 3 за 450 грн'), { quantity: 3, total: 450 });
+});
+
 test('refuses a sale above stock and warns below the minimum', () => {
   const product = { name: 'A', stock: 3, minPrice: 100 };
   assert.equal(readSale({ text: 'Sold: 4 for 400', product }).status, 'refused');

@@ -1,17 +1,30 @@
 {
   "name": "ai-sales-desk",
-  "version": "2.0.0",
-  "description": "An AI sales desk for a small shop in n8n: plain automation, AI workflow, agent with tools and an agent team.",
+  "version": "3.0.0",
+  "description": "An open-source AI sales desk for small shops, built in n8n: buyer replies, stock, sales and listings.",
   "type": "module",
   "private": true,
   "license": "MIT",
   "author": "Tymur Kisielov",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "node n8n/build.js",
     "check": "node n8n/build.js --check",
     "test": "node --test \"test/unit/*.test.js\"",
     "test:e2e": "node test/e2e/run.js",
     "test:live": "node test/live/run.js"
+  },
+  "keywords": [
+    "n8n",
+    "claude",
+    "ai-agents",
+    "small-business",
+    "automation"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/evildetser/ai-sales-desk.git"
   }
 }

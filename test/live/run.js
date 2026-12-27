@@ -8,7 +8,7 @@ import { decidePrice } from '../../modules/reply/decide-price.js';
 import { readMessageRequest, writeReplyRequest } from '../../modules/reply/requests.js';
 import { claudeRequest, responseJson, responseText } from '../../shared/claude.js';
 import { MODEL } from '../../shared/config.js';
-import { BUYER_MESSAGES, DESK_REQUESTS, PRODUCT } from './examples.js';
+import { BUYER_MESSAGES, DESK_REQUESTS, PRODUCT, SHOP } from './examples.js';
 
 const API_KEY = process.env.ANTHROPIC_API_KEY;
 const API_URL = process.env.ANTHROPIC_API_URL || 'https://api.anthropic.com/v1/messages';
@@ -54,15 +54,15 @@ for (const [text, expected] of DESK_REQUESTS) {
 
 console.log('\nBuyer messages');
 for (const [message, expected] of BUYER_MESSAGES) {
-  const read = responseJson(await askClaude(readMessageRequest(message, PRODUCT)));
+  const read = responseJson(await askClaude(readMessageRequest(message, PRODUCT, SHOP)));
   if (readCorrectly(read, expected)) scores.read += 1;
   else console.log(`  wrong  ${message}\n         got ${JSON.stringify(read)}`);
 
   const plan = decidePrice(read, PRODUCT, message);
   if (plan.route !== 'draft') continue;
 
-  const draft = responseText(await askClaude(writeReplyRequest(message, PRODUCT, plan)));
-  const problems = checkReply(draft, plan, PRODUCT);
+  const draft = responseText(await askClaude(writeReplyRequest(message, PRODUCT, plan, SHOP)));
+  const problems = checkReply(draft, plan, PRODUCT, SHOP);
   scores.drafts += 1;
   if (!problems.length) scores.draftsPassed += 1;
   console.log(

@@ -1,0 +1,410 @@
+{
+  "id": "salesDeskTeam007",
+  "name": "7 Listing team (three agents)",
+  "nodes": [
+    {
+      "id": "called-by-the-desk",
+      "name": "Called by the desk",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "load-products",
+      "name": "Load products",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "shop_products"
+        },
+        "returnAll": true
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "load-sales",
+      "name": "Load sales",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "shop_sales"
+        },
+        "returnAll": true
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "collect-data",
+      "name": "Collect data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// --- shared/currencies.js ---\n// `symbol` is used when the desk writes a price. `words` are all the ways a price can be written.\n\nconst DEFAULT_CURRENCY = 'EUR';\n\nconst CURRENCIES = {\n  EUR: { symbol: '€', words: ['€', 'eur', 'euros?'] },\n  USD: { symbol: '$', before: true, words: ['\\\\$', 'usd', 'dollars?'] },\n  GBP: { symbol: '£', before: true, words: ['£', 'gbp', 'pounds?'] },\n  NOK: { symbol: 'kr', words: ['kr', 'nok', ',-'] },\n  SEK: { symbol: 'kr', words: ['kr', 'sek', ':-'] },\n  DKK: { symbol: 'kr', words: ['kr', 'dkk', ',-'] },\n  PLN: { symbol: 'zł', words: ['zł', 'pln', 'zl'] },\n  UAH: { symbol: '₴', words: ['₴', 'грн', 'uah', 'грив'] },\n};\n\n// --- shared/languages.js ---\n// Everything that depends on the language of the shop. To add a language, copy a block and translate it.\n// `sold` and `total` are the words for sale notes, such as \"Sold: 2 for 460\".\n\nconst DEFAULT_LANGUAGE = 'English';\n\nconst LANGUAGES = {\n  English: {\n    decimal: '.',\n    sold: 'sold',\n    total: 'for',\n    replies: {\n      accept: (total, quantity) =>\n        `Hi! Yes, that works. The price is ${total}${quantity > 1 ? ` for ${quantity}` : ''}. When would you like to pick it up?`,\n      counter: (price, quantity) =>\n        `Hi, and thanks for the offer! I can go down to ${price}${quantity > 1 ? ' each' : ''}. Does that work for you?`,\n      info: (price) =>\n        `Hi, and thanks for your message! The price is ${price}. I will check and get back to you.`,\n    },\n  },\n  Norwegian: {\n    decimal: ',',\n    sold: 'solgt',\n    total: 'for|til',\n    replies: {\n      accept: (total, quantity) =>\n        `Hei! Ja, det er greit. Prisen blir ${total}${quantity > 1 ? ` for ${quantity} stk` : ''}. Når passer det å hente?`,\n      counter: (price, quantity) =>\n        `Hei, og takk for budet! Jeg kan gå ned til ${price}${quantity > 1 ? ' per stk' : ''}. Passer det for deg?`,\n      info: (price) =>\n        `Hei, og takk for meldingen! Prisen er ${price}. Jeg sjekker og kommer tilbake til deg.`,\n    },\n  },\n  German: {\n    decimal: ',',\n    sold: 'verkauft',\n    total: 'für',\n    replies: {\n      accept: (total, quantity) =>\n        `Hallo! Ja, das passt. Der Preis ist ${total}${quantity > 1 ? ` für ${quantity} Stück` : ''}. Wann möchten Sie es abholen?`,\n      counter: (price, quantity) =>\n        `Hallo, und danke für das Angebot! Ich kann auf ${price}${quantity > 1 ? ' pro Stück' : ''} heruntergehen. Passt das für Sie?`,\n      info: (price) =>\n        `Hallo, und danke für die Nachricht! Der Preis ist ${price}. Ich prüfe das und melde mich.`,\n    },\n  },\n  Spanish: {\n    decimal: ',',\n    sold: 'vendido',\n    total: 'por',\n    replies: {\n      accept: (total, quantity) =>\n        `¡Hola! Sí, de acuerdo. El precio es ${total}${quantity > 1 ? ` por ${quantity} unidades` : ''}. ¿Cuándo le viene bien recogerlo?`,\n      counter: (price, quantity) =>\n        `¡Hola, y gracias por la oferta! Puedo bajar a ${price}${quantity > 1 ? ' por unidad' : ''}. ¿Le parece bien?`,\n      info: (price) => `¡Hola, y gracias por su mensaje! El precio es ${price}. Lo compruebo y le respondo.`,\n    },\n  },\n  Ukrainian: {\n    decimal: ',',\n    sold: 'продано',\n    total: 'за',\n    replies: {\n      accept: (total, quantity) =>\n        `Вітаю! Так, домовилися. Ціна ${total}${quantity > 1 ? ` за ${quantity} шт.` : ''}. Коли вам зручно забрати?`,\n      counter: (price, quantity) =>\n        `Вітаю, дякую за пропозицію! Можу віддати за ${price}${quantity > 1 ? ' за штуку' : ''}. Вам підходить?`,\n      info: (price) => `Вітаю, дякую за повідомлення! Ціна ${price}. Я перевірю й напишу вам.`,\n    },\n  },\n};\n\n// --- shared/numbers.js ---\nconst NUMBER = /\\d+(?:[.,]\\d+)?/g;\nconst THOUSANDS_GAP = /(\\d)[ .,\\u00a0](?=\\d{3}(?!\\d))/g;\n\n/** \"1 200\", \"1.200\" and \"1,200\" -> \"1200\" */\nconst joinThousands = (text) => String(text).replace(THOUSANDS_GAP, '$1');\n\nconst toNumber = (text) => Number(text.replace(',', '.'));\n\n/** \"2 for 1 200 kr\" -> [2, 1200] */\nfunction findNumbers(text) {\n  return (joinThousands(text).match(NUMBER) || []).map(toNumber);\n}\n\nfunction roundToCents(amount) {\n  return Math.round(amount * 100) / 100;\n}\n\n// --- shared/money.js ---\nconst AMOUNT = String.raw`(\\d+(?:[.,]\\d+)?)`;\n\nconst currencyOf = (shop) => CURRENCIES[shop?.currency] ?? CURRENCIES[DEFAULT_CURRENCY];\nconst languageOf = (shop) => LANGUAGES[shop?.language] ?? LANGUAGES[DEFAULT_LANGUAGE];\n\n/** 227.5 -> \"227,5 kr\" or \"$227.5\", depending on the shop. */\nfunction formatMoney(amount, shop) {\n  const { symbol, before } = currencyOf(shop);\n  const number = String(amount).replace('.', languageOf(shop).decimal);\n  return before ? `${symbol}${number}` : `${number} ${symbol}`;\n}\n\n/** Amounts with a currency next to them: \"2 for 1 200 kr\" -> [1200] */\nfunction findPrices(text, shop) {\n  const words = `(?:${currencyOf(shop).words.join('|')})`;\n  const price = new RegExp(String.raw`${words}\\.?\\s*${AMOUNT}|${AMOUNT}\\s*${words}`, 'gi');\n  return [...joinThousands(text).matchAll(price)].map((match) => toNumber(match[1] ?? match[2]));\n}\n\n// --- shared/tables.js ---\n// The n8n data tables. They are created by the Shop setup workflow.\n\nconst TABLES = {\n  settings: {\n    name: 'shop_settings',\n    columns: { key: 'string', language: 'string', currency: 'string' },\n  },\n  products: {\n    name: 'shop_products',\n    columns: { name: 'string', listPrice: 'number', minPrice: 'number', stock: 'number', facts: 'string' },\n  },\n  sales: {\n    name: 'shop_sales',\n    columns: { product: 'string', quantity: 'number', total: 'number', soldAt: 'string' },\n  },\n  log: {\n    name: 'shop_log',\n    columns: { task: 'string', product: 'string', outcome: 'string', note: 'string' },\n  },\n};\n\n/** Rows of a \"get all\" table node. An empty table gives one empty item, which is dropped. */\nfunction tableRows(items) {\n  return items.map(({ json }) => json).filter((row) => row.id !== undefined);\n}\n\n/** Language and currency of the shop, or null before the setup form is used. */\nfunction shopSettings(items) {\n  const row = tableRows(items).find(({ key }) => key === 'shop');\n  return row ? { language: row.language, currency: row.currency } : null;\n}\n\n// --- modules/analyst/steps/collect-data.js ---\n/** Node \"Collect data\": everything the agent and its tools need, in one item. */\nfunction collectData({ text, product, shop }, productItems, saleItems) {\n  const products = tableRows(productItems);\n  return {\n    text,\n    product,\n    shop,\n    listPriceText: product ? formatMoney(product.listPrice, shop) : '',\n    products,\n    sales: tableRows(saleItems),\n    productNames: products.map(({ name }) => name).join(', '),\n  };\n}\n\nreturn [{ json: collectData($('Called by the desk').first().json, $('Load products').all(), $('Load sales').all()) }];"
+      }
+    },
+    {
+      "id": "researcher",
+      "name": "Researcher",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ \"Product: \" + $json.product.name + \"\\nThe seller asks: \" + $json.text }}",
+        "options": {
+          "systemMessage": "You are the researcher in a team that writes product listings.\n\nUse your tools to look up the product and its sales in the last 30 days.\nReturn a brief of at most 5 lines: the facts, the list price and what makes the product easy to sell.\nUse only what the tools return.",
+          "maxIterations": 5,
+          "returnIntermediateSteps": true,
+          "enableStreaming": false
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "writer",
+      "name": "Writer",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        1240,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ \"Write in: \" + $(\"Collect data\").first().json.shop.language + \"\\nList price: \" + $(\"Collect data\").first().json.listPriceText + \"\\n\\nBrief:\\n\" + $(\"Researcher\").first().json.output + ($json.feedback ? \"\\n\\nYour last draft:\\n\" + $json.listing + \"\\n\\nFeedback:\\n\" + $json.feedback : \"\") }}",
+        "options": {
+          "systemMessage": "You are the writer in a team that writes product listings for online marketplaces.\n\n- Write in the language given as \"Write in\": a title of at most 60 characters, an empty line, then 2 to 4 short sentences.\n- Use only facts from the brief. State the list price exactly as in the task.\n- Never mention how many were sold.\n- If you get feedback, fix every point.\n\nReturn only the listing.",
+          "maxIterations": 5,
+          "returnIntermediateSteps": true,
+          "enableStreaming": false
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "reviewer",
+      "name": "Reviewer",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        1600,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ \"Language: \" + $(\"Collect data\").first().json.shop.language + \"\\nFacts: \" + $(\"Collect data\").first().json.product.facts + \"\\nList price: \" + $(\"Collect data\").first().json.listPriceText + \"\\n\\nListing:\\n\" + $json.output }}",
+        "options": {
+          "systemMessage": "You are the reviewer in a team that writes product listings.\nCompare the listing with the facts. Reject invented facts, exaggeration, unclear language and language mistakes. The listing must be in the language given as \"Language\".\n\nReturn only JSON: {\"approved\": true or false, \"feedback\": \"what to fix, or an empty string\"}",
+          "maxIterations": 5,
+          "returnIntermediateSteps": true,
+          "enableStreaming": false
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "judge-draft",
+      "name": "Judge draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1960,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// --- shared/config.js ---\nconst MODEL = 'claude-haiku-5-5';\nconst MAX_TEXT_LENGTH = 1500;\nconst REPORT_DAYS = 30;\n\n// --- shared/claude.js ---\nconst MAX_TOKENS = 1000;\n\n/** Body of a Claude API request with one user message. */\nfunction claudeRequest(system, lines) {\n  return {\n    model: MODEL,\n    max_tokens: MAX_TOKENS,\n    system,\n    messages: [{ role: 'user', content: lines.join('\\n') }],\n  };\n}\n\n/** Text of a Claude API response, or '' if the call failed. */\nfunction responseText(response) {\n  const blocks = Array.isArray(response?.content) ? response.content : [];\n  return blocks\n    .filter((block) => block.type === 'text')\n    .map((block) => block.text)\n    .join('')\n    .trim();\n}\n\n/** Parses the JSON object in a text. Returns null if there is none. */\nfunction parseJson(text) {\n  const source = String(text ?? '');\n  try {\n    return JSON.parse(source.slice(source.indexOf('{'), source.lastIndexOf('}') + 1));\n  } catch {\n    return null;\n  }\n}\n\nfunction responseJson(response) {\n  return parseJson(responseText(response));\n}\n\n// --- shared/currencies.js ---\n// `symbol` is used when the desk writes a price. `words` are all the ways a price can be written.\n\nconst DEFAULT_CURRENCY = 'EUR';\n\nconst CURRENCIES = {\n  EUR: { symbol: '€', words: ['€', 'eur', 'euros?'] },\n  USD: { symbol: '$', before: true, words: ['\\\\$', 'usd', 'dollars?'] },\n  GBP: { symbol: '£', before: true, words: ['£', 'gbp', 'pounds?'] },\n  NOK: { symbol: 'kr', words: ['kr', 'nok', ',-'] },\n  SEK: { symbol: 'kr', words: ['kr', 'sek', ':-'] },\n  DKK: { symbol: 'kr', words: ['kr', 'dkk', ',-'] },\n  PLN: { symbol: 'zł', words: ['zł', 'pln', 'zl'] },\n  UAH: { symbol: '₴', words: ['₴', 'грн', 'uah', 'грив'] },\n};\n\n// --- shared/languages.js ---\n// Everything that depends on the language of the shop. To add a language, copy a block and translate it.\n// `sold` and `total` are the words for sale notes, such as \"Sold: 2 for 460\".\n\nconst DEFAULT_LANGUAGE = 'English';\n\nconst LANGUAGES = {\n  English: {\n    decimal: '.',\n    sold: 'sold',\n    total: 'for',\n    replies: {\n      accept: (total, quantity) =>\n        `Hi! Yes, that works. The price is ${total}${quantity > 1 ? ` for ${quantity}` : ''}. When would you like to pick it up?`,\n      counter: (price, quantity) =>\n        `Hi, and thanks for the offer! I can go down to ${price}${quantity > 1 ? ' each' : ''}. Does that work for you?`,\n      info: (price) =>\n        `Hi, and thanks for your message! The price is ${price}. I will check and get back to you.`,\n    },\n  },\n  Norwegian: {\n    decimal: ',',\n    sold: 'solgt',\n    total: 'for|til',\n    replies: {\n      accept: (total, quantity) =>\n        `Hei! Ja, det er greit. Prisen blir ${total}${quantity > 1 ? ` for ${quantity} stk` : ''}. Når passer det å hente?`,\n      counter: (price, quantity) =>\n        `Hei, og takk for budet! Jeg kan gå ned til ${price}${quantity > 1 ? ' per stk' : ''}. Passer det for deg?`,\n      info: (price) =>\n        `Hei, og takk for meldingen! Prisen er ${price}. Jeg sjekker og kommer tilbake til deg.`,\n    },\n  },\n  German: {\n    decimal: ',',\n    sold: 'verkauft',\n    total: 'für',\n    replies: {\n      accept: (total, quantity) =>\n        `Hallo! Ja, das passt. Der Preis ist ${total}${quantity > 1 ? ` für ${quantity} Stück` : ''}. Wann möchten Sie es abholen?`,\n      counter: (price, quantity) =>\n        `Hallo, und danke für das Angebot! Ich kann auf ${price}${quantity > 1 ? ' pro Stück' : ''} heruntergehen. Passt das für Sie?`,\n      info: (price) =>\n        `Hallo, und danke für die Nachricht! Der Preis ist ${price}. Ich prüfe das und melde mich.`,\n    },\n  },\n  Spanish: {\n    decimal: ',',\n    sold: 'vendido',\n    total: 'por',\n    replies: {\n      accept: (total, quantity) =>\n        `¡Hola! Sí, de acuerdo. El precio es ${total}${quantity > 1 ? ` por ${quantity} unidades` : ''}. ¿Cuándo le viene bien recogerlo?`,\n      counter: (price, quantity) =>\n        `¡Hola, y gracias por la oferta! Puedo bajar a ${price}${quantity > 1 ? ' por unidad' : ''}. ¿Le parece bien?`,\n      info: (price) => `¡Hola, y gracias por su mensaje! El precio es ${price}. Lo compruebo y le respondo.`,\n    },\n  },\n  Ukrainian: {\n    decimal: ',',\n    sold: 'продано',\n    total: 'за',\n    replies: {\n      accept: (total, quantity) =>\n        `Вітаю! Так, домовилися. Ціна ${total}${quantity > 1 ? ` за ${quantity} шт.` : ''}. Коли вам зручно забрати?`,\n      counter: (price, quantity) =>\n        `Вітаю, дякую за пропозицію! Можу віддати за ${price}${quantity > 1 ? ' за штуку' : ''}. Вам підходить?`,\n      info: (price) => `Вітаю, дякую за повідомлення! Ціна ${price}. Я перевірю й напишу вам.`,\n    },\n  },\n};\n\n// --- shared/numbers.js ---\nconst NUMBER = /\\d+(?:[.,]\\d+)?/g;\nconst THOUSANDS_GAP = /(\\d)[ .,\\u00a0](?=\\d{3}(?!\\d))/g;\n\n/** \"1 200\", \"1.200\" and \"1,200\" -> \"1200\" */\nconst joinThousands = (text) => String(text).replace(THOUSANDS_GAP, '$1');\n\nconst toNumber = (text) => Number(text.replace(',', '.'));\n\n/** \"2 for 1 200 kr\" -> [2, 1200] */\nfunction findNumbers(text) {\n  return (joinThousands(text).match(NUMBER) || []).map(toNumber);\n}\n\nfunction roundToCents(amount) {\n  return Math.round(amount * 100) / 100;\n}\n\n// --- shared/money.js ---\nconst AMOUNT = String.raw`(\\d+(?:[.,]\\d+)?)`;\n\nconst currencyOf = (shop) => CURRENCIES[shop?.currency] ?? CURRENCIES[DEFAULT_CURRENCY];\nconst languageOf = (shop) => LANGUAGES[shop?.language] ?? LANGUAGES[DEFAULT_LANGUAGE];\n\n/** 227.5 -> \"227,5 kr\" or \"$227.5\", depending on the shop. */\nfunction formatMoney(amount, shop) {\n  const { symbol, before } = currencyOf(shop);\n  const number = String(amount).replace('.', languageOf(shop).decimal);\n  return before ? `${symbol}${number}` : `${number} ${symbol}`;\n}\n\n/** Amounts with a currency next to them: \"2 for 1 200 kr\" -> [1200] */\nfunction findPrices(text, shop) {\n  const words = `(?:${currencyOf(shop).words.join('|')})`;\n  const price = new RegExp(String.raw`${words}\\.?\\s*${AMOUNT}|${AMOUNT}\\s*${words}`, 'gi');\n  return [...joinThousands(text).matchAll(price)].map((match) => toNumber(match[1] ?? match[2]));\n}\n\n// --- modules/listing/judge-listing.js ---\nconst MAX_ROUNDS = 3;\n\nconst LINK = /https?:|www\\./i;\n\n/** Hard rules that no reviewer agent can wave through. */\nfunction listingProblems(listing, product, shop) {\n  if (!listing) return ['The listing is empty.'];\n\n  const problems = [];\n  const known = [product.listPrice, ...findNumbers(product.facts), ...findNumbers(product.name)];\n  const unknown = findNumbers(listing).filter((number) => !known.includes(number));\n\n  if (unknown.length) problems.push(`Remove numbers that are not in the facts: ${unknown.join(', ')}.`);\n  if (!findPrices(listing, shop).includes(product.listPrice))\n    problems.push(`State the price: ${formatMoney(product.listPrice, shop)}.`);\n  if (LINK.test(listing)) problems.push('Remove the link.');\n  return problems;\n}\n\n/** Combines the reviewer's opinion with the hard rules. */\nfunction judgeListing(listing, review, { product, shop }, round) {\n  const problems = listingProblems(listing, product, shop);\n  if (!review) problems.push('The review could not be read.');\n  else if (review.approved !== true)\n    problems.push(String(review.feedback || 'The reviewer did not approve.'));\n\n  const approved = problems.length === 0;\n  return {\n    approved,\n    feedback: problems.join(' '),\n    next: approved || round >= MAX_ROUNDS ? 'finish' : 'rewrite',\n  };\n}\n\n// --- modules/listing/steps/judge-draft.js ---\n/** Node \"Judge draft\": decides between another round and the finish. */\nfunction judgeDraft(reviewer, writer, { product, shop }, runIndex) {\n  const listing = String(writer.output ?? '').trim();\n  const round = runIndex + 1;\n  return { listing, round, ...judgeListing(listing, parseJson(reviewer.output), { product, shop }, round) };\n}\n\nreturn [{ json: judgeDraft($input.first().json, $('Writer').first(0, $runIndex).json, $('Called by the desk').first().json, $runIndex) }];"
+      }
+    },
+    {
+      "id": "finished",
+      "name": "Finished?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2180,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "match",
+              "leftValue": "={{ $json.next }}",
+              "rightValue": "finish",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "finish-listing",
+      "name": "Finish listing",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        -100
+      ],
+      "parameters": {
+        "jsCode": "// --- shared/html.js ---\nfunction escapeHtml(text) {\n  return String(text)\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;');\n}\n\n// --- shared/results.js ---\n// Every workflow ends with one of these. The desk logs them, so results can be counted.\nconst OUTCOMES = {\n  READY: 'ready',\n  CORRECTED: 'corrected',\n  HANDED_OVER: 'handed over',\n  STOPPED: 'stopped',\n  FAILED: 'failed',\n};\n\n/** The shape every workflow returns to the desk. */\nfunction result(outcome, text, note = '') {\n  const body = escapeHtml(text).replace(/\\n/g, '<br>');\n  const small = note ? `<br><br><small>${escapeHtml(note)}</small>` : '';\n  return { outcome, text, note, html: `${body}${small}` };\n}\n\n// --- modules/listing/steps/finish-listing.js ---\n/** Node \"Finish listing\": an approved listing, or the last draft with a clear warning. */\nfunction finishListing({ listing, round, approved, feedback }) {\n  if (approved) return result(OUTCOMES.READY, listing, `Approved in round ${round}.`);\n  if (!listing) return result(OUTCOMES.FAILED, 'The team could not write a listing.');\n  return result(OUTCOMES.STOPPED, listing, `NOT APPROVED after ${round} rounds. Fix before use: ${feedback}`);\n}\n\nreturn [{ json: finishListing($input.first().json) }];"
+      }
+    },
+    {
+      "id": "get-product",
+      "name": "get_product",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        860,
+        280
+      ],
+      "parameters": {
+        "name": "get_product",
+        "description": "Facts, list price and stock for one product.",
+        "jsCode": "// --- shared/config.js ---\nconst MODEL = 'claude-haiku-5-5';\nconst MAX_TEXT_LENGTH = 1500;\nconst REPORT_DAYS = 30;\n\n// --- shared/numbers.js ---\nconst NUMBER = /\\d+(?:[.,]\\d+)?/g;\nconst THOUSANDS_GAP = /(\\d)[ .,\\u00a0](?=\\d{3}(?!\\d))/g;\n\n/** \"1 200\", \"1.200\" and \"1,200\" -> \"1200\" */\nconst joinThousands = (text) => String(text).replace(THOUSANDS_GAP, '$1');\n\nconst toNumber = (text) => Number(text.replace(',', '.'));\n\n/** \"2 for 1 200 kr\" -> [2, 1200] */\nfunction findNumbers(text) {\n  return (joinThousands(text).match(NUMBER) || []).map(toNumber);\n}\n\nfunction roundToCents(amount) {\n  return Math.round(amount * 100) / 100;\n}\n\n// --- shared/sales.js ---\nconst ALL_PRODUCTS = 'all';\n\nconst DAY = 24 * 60 * 60 * 1000;\n\n/** Orders, units, revenue and average price for the last `days` days. */\nfunction summarizeSales(sales, product, days = REPORT_DAYS, now = new Date()) {\n  const start = new Date(now - days * DAY).toISOString().slice(0, 10);\n  const rows = sales.filter(\n    (sale) => sale.soldAt >= start && (product === ALL_PRODUCTS || sale.product === product),\n  );\n  const units = rows.reduce((sum, sale) => sum + sale.quantity, 0);\n  const revenue = roundToCents(rows.reduce((sum, sale) => sum + sale.total, 0));\n  const averagePrice = units ? roundToCents(revenue / units) : 0;\n  return { product, days, orders: rows.length, units, revenue, averagePrice };\n}\n\n// --- modules/analyst/tools.js ---\nconst list = (products) => products.map(({ name }) => name).join(', ');\n\n/** Tool \"get_product\". Leaves out the minimum price on purpose. */\nfunction getProduct({ product }, products) {\n  const found = products.find(({ name }) => name === product);\n  if (!found) return `Unknown product. Choose one of: ${list(products)}`;\n  const { name, listPrice, stock, facts } = found;\n  return JSON.stringify({ product: name, listPrice, stock, facts });\n}\n\n/** Tool \"get_sales\". */\nfunction getSales({ product, days }, products, sales) {\n  if (product !== ALL_PRODUCTS && !products.some(({ name }) => name === product)) {\n    return `Unknown product. Choose \"all\" or one of: ${list(products)}`;\n  }\n  if (!(days > 0)) return 'days must be a positive number';\n  return JSON.stringify(summarizeSales(sales, product, days));\n}\n\n// --- modules/analyst/steps/tool-get-product.js ---\nfunction toolGetProduct(query, { products }) {\n  return getProduct(query, products);\n}\n\nreturn toolGetProduct(query, $('Collect data').first().json);",
+        "specifyInputSchema": true,
+        "schemaType": "manual",
+        "inputSchema": "{\"type\":\"object\",\"properties\":{\"product\":{\"type\":\"string\",\"description\":\"Exact product name\"}},\"required\":[\"product\"]}"
+      }
+    },
+    {
+      "id": "get-sales",
+      "name": "get_sales",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        1020,
+        280
+      ],
+      "parameters": {
+        "name": "get_sales",
+        "description": "Orders, units, revenue and average price. Use product \"all\" for the whole shop.",
+        "jsCode": "// --- shared/config.js ---\nconst MODEL = 'claude-haiku-5-5';\nconst MAX_TEXT_LENGTH = 1500;\nconst REPORT_DAYS = 30;\n\n// --- shared/numbers.js ---\nconst NUMBER = /\\d+(?:[.,]\\d+)?/g;\nconst THOUSANDS_GAP = /(\\d)[ .,\\u00a0](?=\\d{3}(?!\\d))/g;\n\n/** \"1 200\", \"1.200\" and \"1,200\" -> \"1200\" */\nconst joinThousands = (text) => String(text).replace(THOUSANDS_GAP, '$1');\n\nconst toNumber = (text) => Number(text.replace(',', '.'));\n\n/** \"2 for 1 200 kr\" -> [2, 1200] */\nfunction findNumbers(text) {\n  return (joinThousands(text).match(NUMBER) || []).map(toNumber);\n}\n\nfunction roundToCents(amount) {\n  return Math.round(amount * 100) / 100;\n}\n\n// --- shared/sales.js ---\nconst ALL_PRODUCTS = 'all';\n\nconst DAY = 24 * 60 * 60 * 1000;\n\n/** Orders, units, revenue and average price for the last `days` days. */\nfunction summarizeSales(sales, product, days = REPORT_DAYS, now = new Date()) {\n  const start = new Date(now - days * DAY).toISOString().slice(0, 10);\n  const rows = sales.filter(\n    (sale) => sale.soldAt >= start && (product === ALL_PRODUCTS || sale.product === product),\n  );\n  const units = rows.reduce((sum, sale) => sum + sale.quantity, 0);\n  const revenue = roundToCents(rows.reduce((sum, sale) => sum + sale.total, 0));\n  const averagePrice = units ? roundToCents(revenue / units) : 0;\n  return { product, days, orders: rows.length, units, revenue, averagePrice };\n}\n\n// --- modules/analyst/tools.js ---\nconst list = (products) => products.map(({ name }) => name).join(', ');\n\n/** Tool \"get_product\". Leaves out the minimum price on purpose. */\nfunction getProduct({ product }, products) {\n  const found = products.find(({ name }) => name === product);\n  if (!found) return `Unknown product. Choose one of: ${list(products)}`;\n  const { name, listPrice, stock, facts } = found;\n  return JSON.stringify({ product: name, listPrice, stock, facts });\n}\n\n/** Tool \"get_sales\". */\nfunction getSales({ product, days }, products, sales) {\n  if (product !== ALL_PRODUCTS && !products.some(({ name }) => name === product)) {\n    return `Unknown product. Choose \"all\" or one of: ${list(products)}`;\n  }\n  if (!(days > 0)) return 'days must be a positive number';\n  return JSON.stringify(summarizeSales(sales, product, days));\n}\n\n// --- modules/analyst/steps/tool-get-sales.js ---\nfunction toolGetSales(query, { products, sales }) {\n  return getSales(query, products, sales);\n}\n\nreturn toolGetSales(query, $('Collect data').first().json);",
+        "specifyInputSchema": true,
+        "schemaType": "manual",
+        "inputSchema": "{\"type\":\"object\",\"properties\":{\"product\":{\"type\":\"string\",\"description\":\"Exact product name\"},\"days\":{\"type\":\"number\",\"description\":\"How many days back\"}},\"required\":[\"product\",\"days\"]}"
+      }
+    },
+    {
+      "id": "claude",
+      "name": "Claude",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        1240,
+        280
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-haiku-5-5"
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Called by the desk": {
+      "main": [
+        [
+          {
+            "node": "Load products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load products": {
+      "main": [
+        [
+          {
+            "node": "Load sales",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load sales": {
+      "main": [
+        [
+          {
+            "node": "Collect data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect data": {
+      "main": [
+        [
+          {
+            "node": "Researcher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Researcher": {
+      "main": [
+        [
+          {
+            "node": "Writer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Writer": {
+      "main": [
+        [
+          {
+            "node": "Reviewer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reviewer": {
+      "main": [
+        [
+          {
+            "node": "Judge draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Judge draft": {
+      "main": [
+        [
+          {
+            "node": "Finished?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finished?": {
+      "main": [
+        [
+          {
+            "node": "Finish listing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Writer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Researcher",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Writer",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Reviewer",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_product": {
+      "ai_tool": [
+        [
+          {
+            "node": "Researcher",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_sales": {
+      "ai_tool": [
+        [
+          {
+            "node": "Researcher",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}

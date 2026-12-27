@@ -14,7 +14,7 @@ export function shopTools([x, y]) {
       position: [x, y],
     }),
     tool('get_sales', 'analyst/tool-get-sales', {
-      description: 'Orders, units, revenue and average price in NOK. Use product "all" for the whole shop.',
+      description: 'Orders, units, revenue and average price. Use product "all" for the whole shop.',
       properties: { product, days },
       args: [data],
       position: [x + 160, y],

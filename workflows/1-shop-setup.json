@@ -1,0 +1,421 @@
+{
+  "id": "salesDeskSetup01",
+  "name": "1 Shop setup (start here)",
+  "nodes": [
+    {
+      "id": "setup-form",
+      "name": "Setup form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "formTitle": "Set up your shop",
+        "formDescription": "Creates the database. You can run it again to change the language or currency.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Language",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "English"
+                  },
+                  {
+                    "option": "Norwegian"
+                  },
+                  {
+                    "option": "German"
+                  },
+                  {
+                    "option": "Spanish"
+                  },
+                  {
+                    "option": "Ukrainian"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Currency",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "EUR"
+                  },
+                  {
+                    "option": "USD"
+                  },
+                  {
+                    "option": "GBP"
+                  },
+                  {
+                    "option": "NOK"
+                  },
+                  {
+                    "option": "SEK"
+                  },
+                  {
+                    "option": "DKK"
+                  },
+                  {
+                    "option": "PLN"
+                  },
+                  {
+                    "option": "UAH"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "webhookId": "shop-setup"
+    },
+    {
+      "id": "read-settings",
+      "name": "Read settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// --- shared/currencies.js ---\n// `symbol` is used when the desk writes a price. `words` are all the ways a price can be written.\n\nconst DEFAULT_CURRENCY = 'EUR';\n\nconst CURRENCIES = {\n  EUR: { symbol: '€', words: ['€', 'eur', 'euros?'] },\n  USD: { symbol: '$', before: true, words: ['\\\\$', 'usd', 'dollars?'] },\n  GBP: { symbol: '£', before: true, words: ['£', 'gbp', 'pounds?'] },\n  NOK: { symbol: 'kr', words: ['kr', 'nok', ',-'] },\n  SEK: { symbol: 'kr', words: ['kr', 'sek', ':-'] },\n  DKK: { symbol: 'kr', words: ['kr', 'dkk', ',-'] },\n  PLN: { symbol: 'zł', words: ['zł', 'pln', 'zl'] },\n  UAH: { symbol: '₴', words: ['₴', 'грн', 'uah', 'грив'] },\n};\n\n// --- shared/languages.js ---\n// Everything that depends on the language of the shop. To add a language, copy a block and translate it.\n// `sold` and `total` are the words for sale notes, such as \"Sold: 2 for 460\".\n\nconst DEFAULT_LANGUAGE = 'English';\n\nconst LANGUAGES = {\n  English: {\n    decimal: '.',\n    sold: 'sold',\n    total: 'for',\n    replies: {\n      accept: (total, quantity) =>\n        `Hi! Yes, that works. The price is ${total}${quantity > 1 ? ` for ${quantity}` : ''}. When would you like to pick it up?`,\n      counter: (price, quantity) =>\n        `Hi, and thanks for the offer! I can go down to ${price}${quantity > 1 ? ' each' : ''}. Does that work for you?`,\n      info: (price) =>\n        `Hi, and thanks for your message! The price is ${price}. I will check and get back to you.`,\n    },\n  },\n  Norwegian: {\n    decimal: ',',\n    sold: 'solgt',\n    total: 'for|til',\n    replies: {\n      accept: (total, quantity) =>\n        `Hei! Ja, det er greit. Prisen blir ${total}${quantity > 1 ? ` for ${quantity} stk` : ''}. Når passer det å hente?`,\n      counter: (price, quantity) =>\n        `Hei, og takk for budet! Jeg kan gå ned til ${price}${quantity > 1 ? ' per stk' : ''}. Passer det for deg?`,\n      info: (price) =>\n        `Hei, og takk for meldingen! Prisen er ${price}. Jeg sjekker og kommer tilbake til deg.`,\n    },\n  },\n  German: {\n    decimal: ',',\n    sold: 'verkauft',\n    total: 'für',\n    replies: {\n      accept: (total, quantity) =>\n        `Hallo! Ja, das passt. Der Preis ist ${total}${quantity > 1 ? ` für ${quantity} Stück` : ''}. Wann möchten Sie es abholen?`,\n      counter: (price, quantity) =>\n        `Hallo, und danke für das Angebot! Ich kann auf ${price}${quantity > 1 ? ' pro Stück' : ''} heruntergehen. Passt das für Sie?`,\n      info: (price) =>\n        `Hallo, und danke für die Nachricht! Der Preis ist ${price}. Ich prüfe das und melde mich.`,\n    },\n  },\n  Spanish: {\n    decimal: ',',\n    sold: 'vendido',\n    total: 'por',\n    replies: {\n      accept: (total, quantity) =>\n        `¡Hola! Sí, de acuerdo. El precio es ${total}${quantity > 1 ? ` por ${quantity} unidades` : ''}. ¿Cuándo le viene bien recogerlo?`,\n      counter: (price, quantity) =>\n        `¡Hola, y gracias por la oferta! Puedo bajar a ${price}${quantity > 1 ? ' por unidad' : ''}. ¿Le parece bien?`,\n      info: (price) => `¡Hola, y gracias por su mensaje! El precio es ${price}. Lo compruebo y le respondo.`,\n    },\n  },\n  Ukrainian: {\n    decimal: ',',\n    sold: 'продано',\n    total: 'за',\n    replies: {\n      accept: (total, quantity) =>\n        `Вітаю! Так, домовилися. Ціна ${total}${quantity > 1 ? ` за ${quantity} шт.` : ''}. Коли вам зручно забрати?`,\n      counter: (price, quantity) =>\n        `Вітаю, дякую за пропозицію! Можу віддати за ${price}${quantity > 1 ? ' за штуку' : ''}. Вам підходить?`,\n      info: (price) => `Вітаю, дякую за повідомлення! Ціна ${price}. Я перевірю й напишу вам.`,\n    },\n  },\n};\n\n// --- shared/html.js ---\nfunction escapeHtml(text) {\n  return String(text)\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;');\n}\n\n// --- shared/results.js ---\n// Every workflow ends with one of these. The desk logs them, so results can be counted.\nconst OUTCOMES = {\n  READY: 'ready',\n  CORRECTED: 'corrected',\n  HANDED_OVER: 'handed over',\n  STOPPED: 'stopped',\n  FAILED: 'failed',\n};\n\n/** The shape every workflow returns to the desk. */\nfunction result(outcome, text, note = '') {\n  const body = escapeHtml(text).replace(/\\n/g, '<br>');\n  const small = note ? `<br><br><small>${escapeHtml(note)}</small>` : '';\n  return { outcome, text, note, html: `${body}${small}` };\n}\n\n// --- modules/setup/steps/read-settings.js ---\n/** Node \"Read settings\": the settings row and the text for the last page. */\nfunction readSettings(form) {\n  const language = LANGUAGES[form['Language']] ? form['Language'] : DEFAULT_LANGUAGE;\n  const currency = CURRENCIES[form['Currency']] ? form['Currency'] : DEFAULT_CURRENCY;\n  return {\n    title: 'Your shop is ready',\n    row: { key: 'shop', language, currency },\n    ...result(\n      OUTCOMES.READY,\n      `Replies in ${language}, prices in ${currency}.\\nNext: open the Products form.`,\n    ),\n  };\n}\n\nreturn [{ json: readSettings($input.first().json) }];"
+      }
+    },
+    {
+      "id": "create-settings-table",
+      "name": "Create settings table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "shop_settings",
+        "columns": {
+          "column": [
+            {
+              "name": "key",
+              "type": "string"
+            },
+            {
+              "name": "language",
+              "type": "string"
+            },
+            {
+              "name": "currency",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      }
+    },
+    {
+      "id": "create-products-table",
+      "name": "Create products table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "shop_products",
+        "columns": {
+          "column": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "listPrice",
+              "type": "number"
+            },
+            {
+              "name": "minPrice",
+              "type": "number"
+            },
+            {
+              "name": "stock",
+              "type": "number"
+            },
+            {
+              "name": "facts",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      }
+    },
+    {
+      "id": "create-sales-table",
+      "name": "Create sales table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "shop_sales",
+        "columns": {
+          "column": [
+            {
+              "name": "product",
+              "type": "string"
+            },
+            {
+              "name": "quantity",
+              "type": "number"
+            },
+            {
+              "name": "total",
+              "type": "number"
+            },
+            {
+              "name": "soldAt",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      }
+    },
+    {
+      "id": "create-log-table",
+      "name": "Create log table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "shop_log",
+        "columns": {
+          "column": [
+            {
+              "name": "task",
+              "type": "string"
+            },
+            {
+              "name": "product",
+              "type": "string"
+            },
+            {
+              "name": "outcome",
+              "type": "string"
+            },
+            {
+              "name": "note",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      }
+    },
+    {
+      "id": "save-settings",
+      "name": "Save settings",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "shop_settings"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "condition": "eq",
+              "keyValue": "={{ $('Read settings').first().json.row.key }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "key": "={{ $('Read settings').first().json.row.key }}",
+            "language": "={{ $('Read settings').first().json.row.language }}",
+            "currency": "={{ $('Read settings').first().json.row.currency }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "key",
+              "displayName": "key",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "language",
+              "displayName": "language",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "show-result",
+      "name": "Show result",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "={{ $('Read settings').first().json.title }}",
+        "completionMessage": "={{ $('Read settings').first().json.html }}",
+        "options": {}
+      },
+      "webhookId": "shop-setup-result"
+    }
+  ],
+  "connections": {
+    "Setup form": {
+      "main": [
+        [
+          {
+            "node": "Read settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read settings": {
+      "main": [
+        [
+          {
+            "node": "Create settings table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create settings table": {
+      "main": [
+        [
+          {
+            "node": "Create products table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create products table": {
+      "main": [
+        [
+          {
+            "node": "Create sales table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create sales table": {
+      "main": [
+        [
+          {
+            "node": "Create log table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create log table": {
+      "main": [
+        [
+          {
+            "node": "Save settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save settings": {
+      "main": [
+        [
+          {
+            "node": "Show result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}

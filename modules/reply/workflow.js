@@ -3,7 +3,7 @@ import { INPUT, calledByDesk, claudeCall, from, ifEquals, step, workflow } from 
 export function reply(ai) {
   const request = from('Called by the desk');
 
-  return workflow('reply', '4 Buyer reply (AI workflow)', {
+  return workflow('reply', '5 Buyer reply (AI workflow)', {
     nodes: [
       calledByDesk(),
       step('Prepare reading', 'reply/prepare-reading', [INPUT], [220, 0]),

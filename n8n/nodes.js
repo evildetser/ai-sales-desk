@@ -6,13 +6,14 @@ import { MODEL } from '../shared/config.js';
 // Fixed ids, so the desk can find the other workflows after an import.
 const WORKFLOW_IDS = {
   desk: 'salesDesk0000000',
-  products: 'salesDeskProd001',
-  stock: 'salesDeskStock02',
-  sale: 'salesDeskSale003',
-  reply: 'salesDeskReply04',
-  analysis: 'salesDeskSales05',
-  listing: 'salesDeskTeam006',
-  results: 'salesDeskStats07',
+  setup: 'salesDeskSetup01',
+  products: 'salesDeskProd002',
+  stock: 'salesDeskStock03',
+  sale: 'salesDeskSale004',
+  reply: 'salesDeskReply05',
+  analysis: 'salesDeskSales06',
+  listing: 'salesDeskTeam007',
+  results: 'salesDeskStats08',
 };
 
 const CLAUDE_URL = 'https://api.anthropic.com/v1/messages';

@@ -1,10 +1,11 @@
-import { findNumbers, findPrices } from '../../shared/numbers.js';
+import { findPrices } from '../../shared/money.js';
+import { findNumbers } from '../../shared/numbers.js';
 
 const MAX_LENGTH = 600;
 const LINK = /https?:|www\./i;
 
 /** Returns a list of problems in the AI draft. An empty list means the draft is safe to show. */
-export function checkReply(reply, plan, product) {
+export function checkReply(reply, plan, product, shop) {
   if (!reply) return ['empty reply'];
 
   const problems = [];
@@ -12,7 +13,7 @@ export function checkReply(reply, plan, product) {
   if (LINK.test(reply)) problems.push('contains a link');
 
   const allowedPrices = [plan.unitPrice, plan.total, product.listPrice];
-  const wrongPrices = findPrices(reply).filter((price) => !allowedPrices.includes(price));
+  const wrongPrices = findPrices(reply, shop).filter((price) => !allowedPrices.includes(price));
   if (wrongPrices.length) problems.push(`wrong price: ${wrongPrices.join(', ')}`);
 
   const allowedNumbers = [

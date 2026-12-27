@@ -1,5 +1,7 @@
 // Labelled examples for the live test. Add real (anonymised) messages here to make the score meaningful.
 
+export const SHOP = { language: 'Norwegian', currency: 'NOK' };
+
 export const PRODUCT = {
   name: 'Beeswax block 500 g',
   listPrice: 260,

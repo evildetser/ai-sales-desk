@@ -1,0 +1,118 @@
+{
+  "id": "salesDeskStock03",
+  "name": "3 Stock report (plain automation)",
+  "nodes": [
+    {
+      "id": "called-by-the-desk",
+      "name": "Called by the desk",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "load-products",
+      "name": "Load products",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "shop_products"
+        },
+        "returnAll": true
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "load-sales",
+      "name": "Load sales",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "shop_sales"
+        },
+        "returnAll": true
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "report-stock",
+      "name": "Report stock",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// --- shared/config.js ---\nconst MODEL = 'claude-haiku-5-5';\nconst MAX_TEXT_LENGTH = 1500;\nconst REPORT_DAYS = 30;\n\n// --- shared/html.js ---\nfunction escapeHtml(text) {\n  return String(text)\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;');\n}\n\n// --- shared/results.js ---\n// Every workflow ends with one of these. The desk logs them, so results can be counted.\nconst OUTCOMES = {\n  READY: 'ready',\n  CORRECTED: 'corrected',\n  HANDED_OVER: 'handed over',\n  STOPPED: 'stopped',\n  FAILED: 'failed',\n};\n\n/** The shape every workflow returns to the desk. */\nfunction result(outcome, text, note = '') {\n  const body = escapeHtml(text).replace(/\\n/g, '<br>');\n  const small = note ? `<br><br><small>${escapeHtml(note)}</small>` : '';\n  return { outcome, text, note, html: `${body}${small}` };\n}\n\n// --- shared/tables.js ---\n// The n8n data tables. They are created by the Shop setup workflow.\n\nconst TABLES = {\n  settings: {\n    name: 'shop_settings',\n    columns: { key: 'string', language: 'string', currency: 'string' },\n  },\n  products: {\n    name: 'shop_products',\n    columns: { name: 'string', listPrice: 'number', minPrice: 'number', stock: 'number', facts: 'string' },\n  },\n  sales: {\n    name: 'shop_sales',\n    columns: { product: 'string', quantity: 'number', total: 'number', soldAt: 'string' },\n  },\n  log: {\n    name: 'shop_log',\n    columns: { task: 'string', product: 'string', outcome: 'string', note: 'string' },\n  },\n};\n\n/** Rows of a \"get all\" table node. An empty table gives one empty item, which is dropped. */\nfunction tableRows(items) {\n  return items.map(({ json }) => json).filter((row) => row.id !== undefined);\n}\n\n/** Language and currency of the shop, or null before the setup form is used. */\nfunction shopSettings(items) {\n  const row = tableRows(items).find(({ key }) => key === 'shop');\n  return row ? { language: row.language, currency: row.currency } : null;\n}\n\n// --- shared/numbers.js ---\nconst NUMBER = /\\d+(?:[.,]\\d+)?/g;\nconst THOUSANDS_GAP = /(\\d)[ .,\\u00a0](?=\\d{3}(?!\\d))/g;\n\n/** \"1 200\", \"1.200\" and \"1,200\" -> \"1200\" */\nconst joinThousands = (text) => String(text).replace(THOUSANDS_GAP, '$1');\n\nconst toNumber = (text) => Number(text.replace(',', '.'));\n\n/** \"2 for 1 200 kr\" -> [2, 1200] */\nfunction findNumbers(text) {\n  return (joinThousands(text).match(NUMBER) || []).map(toNumber);\n}\n\nfunction roundToCents(amount) {\n  return Math.round(amount * 100) / 100;\n}\n\n// --- shared/sales.js ---\nconst ALL_PRODUCTS = 'all';\n\nconst DAY = 24 * 60 * 60 * 1000;\n\n/** Orders, units, revenue and average price for the last `days` days. */\nfunction summarizeSales(sales, product, days = REPORT_DAYS, now = new Date()) {\n  const start = new Date(now - days * DAY).toISOString().slice(0, 10);\n  const rows = sales.filter(\n    (sale) => sale.soldAt >= start && (product === ALL_PRODUCTS || sale.product === product),\n  );\n  const units = rows.reduce((sum, sale) => sum + sale.quantity, 0);\n  const revenue = roundToCents(rows.reduce((sum, sale) => sum + sale.total, 0));\n  const averagePrice = units ? roundToCents(revenue / units) : 0;\n  return { product, days, orders: rows.length, units, revenue, averagePrice };\n}\n\n// --- modules/stock/stock-status.js ---\nconst REORDER_BELOW_DAYS = 21;\n\n/** Days of stock left at the pace of the last 30 days. `null` means nothing was sold. */\nfunction stockStatus(product, sales, now) {\n  const { units } = summarizeSales(sales, product.name, REPORT_DAYS, now);\n  const daysLeft = units ? Math.floor((product.stock * REPORT_DAYS) / units) : null;\n  const reorder = product.stock === 0 || (daysLeft !== null && daysLeft < REORDER_BELOW_DAYS);\n  return { name: product.name, stock: product.stock, sold: units, daysLeft, reorder };\n}\n\n// --- modules/stock/steps/report-stock.js ---\nfunction line({ name, stock, sold, daysLeft, reorder }) {\n  const pace =\n    daysLeft === null\n      ? `no sales in ${REPORT_DAYS} days`\n      : `${sold} sold in ${REPORT_DAYS} days, about ${daysLeft} days left`;\n  return `${reorder ? 'REORDER' : 'OK'}: ${name}, ${stock} in stock, ${pace}`;\n}\n\n/** Node \"Report stock\": no AI, only arithmetic. */\nfunction reportStock(productItems, saleItems) {\n  const sales = tableRows(saleItems);\n  const statuses = tableRows(productItems).map((product) => stockStatus(product, sales));\n  return result(OUTCOMES.READY, statuses.map(line).join('\\n'));\n}\n\nreturn [{ json: reportStock($('Load products').all(), $('Load sales').all()) }];"
+      }
+    }
+  ],
+  "connections": {
+    "Called by the desk": {
+      "main": [
+        [
+          {
+            "node": "Load products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load products": {
+      "main": [
+        [
+          {
+            "node": "Load sales",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load sales": {
+      "main": [
+        [
+          {
+            "node": "Report stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}

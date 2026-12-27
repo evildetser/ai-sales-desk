@@ -3,7 +3,7 @@ import { INPUT, calledByDesk, from, ifEquals, step, workflow } from '../../n8n/n
 import { addRow, updateRow } from '../../n8n/table-nodes.js';
 
 export function sale() {
-  return workflow('sale', '3 Record sale (plain automation)', {
+  return workflow('sale', '4 Record sale (plain automation)', {
     nodes: [
       calledByDesk(),
       step('Read sale', 'sale/read-sale', [INPUT], [220, 0]),

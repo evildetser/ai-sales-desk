@@ -5,10 +5,11 @@ import { ANALYST_PROMPT } from './prompt.js';
 import { shopTools } from './tool-nodes.js';
 
 export function analyst(ai) {
-  const prompt = '={{ "Products: " + $json.productNames + "\\nQuestion: " + $json.text }}';
+  const prompt =
+    '={{ "Currency: " + $json.shop.currency + "\\nProducts: " + $json.productNames + "\\nQuestion: " + $json.text }}';
   const collect = [from('Called by the desk'), allFrom('Load products'), allFrom('Load sales')];
 
-  return workflow('analysis', '5 Sales analyst (agent with tools)', {
+  return workflow('analysis', '6 Sales analyst (agent with tools)', {
     nodes: [
       calledByDesk(),
       getRows('Load products', TABLES.products, [220, 0]),

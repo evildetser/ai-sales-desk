@@ -8,6 +8,13 @@ const HELP =
 export function prepareResult(output, { route, product, productNames }) {
   const page = { task: route, product: product?.name ?? '' };
 
+  if (route === 'no shop') {
+    return {
+      ...page,
+      title: 'Set up your shop first',
+      ...result(OUTCOMES.STOPPED, 'Open the Shop setup form and choose a language and currency.'),
+    };
+  }
   if (route === 'no products') {
     return {
       ...page,

@@ -6,7 +6,7 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  unit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,3 +15,26 @@ jobs:
           node-version: 24
       - run: npm test
       - run: npm run check
+
+  end-to-end:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --global n8n@2.49.9
+      - run: npm run test:e2e
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d
+      - name: Wait for n8n
+        run: timeout 120 sh -c 'until curl -sf http://localhost:5678/healthz; do sleep 2; done'
+      - run: docker compose exec -T n8n n8n import:workflow --separate --input=/workflows
+      - name: All nine workflows are there
+        run: test "$(docker compose exec -T n8n n8n list:workflow | grep -c salesDesk)" -eq 9

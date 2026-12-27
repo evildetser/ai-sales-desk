@@ -28,5 +28,14 @@ export function bundleStep(path) {
   }
 
   add(join(ROOT, 'modules', module, 'steps', `${step}.js`));
-  return parts.join('\n\n');
+  const code = parts.join('\n\n');
+  assertUniqueNames(code, path);
+  return code;
+}
+
+/** All modules of a node share one scope, so two of them must not declare the same name. */
+function assertUniqueNames(code, path) {
+  const names = [...code.matchAll(/^(?:const|let|function|class) (\w+)/gm)].map(([, name]) => name);
+  const repeated = names.filter((name, index) => names.indexOf(name) !== index);
+  if (repeated.length) throw new Error(`${path}: declared more than once: ${repeated.join(', ')}`);
 }

@@ -3,9 +3,10 @@ import { test } from 'node:test';
 import { checkReply } from '../../modules/reply/check-reply.js';
 
 const product = { listPrice: 260, facts: 'Beeswax block, 500 g.', name: 'Beeswax block 500 g' };
+const SHOP = { language: 'Norwegian', currency: 'NOK' };
 const plan = { decision: 'counter', quantity: 1, unitPrice: 240, total: 240 };
 
-const check = (reply, overrides) => checkReply(reply, { ...plan, ...overrides }, product);
+const check = (reply, overrides) => checkReply(reply, { ...plan, ...overrides }, product, SHOP);
 
 test('passes a reply with the agreed price and known facts', () => {
   assert.deepEqual(check('Hei! 240 kr for blokken på 500 g.'), []);

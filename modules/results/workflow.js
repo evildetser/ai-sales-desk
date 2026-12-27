@@ -3,7 +3,7 @@ import { allFrom, calledByDesk, step, workflow } from '../../n8n/nodes.js';
 import { getRows } from '../../n8n/table-nodes.js';
 
 export function results() {
-  return workflow('results', '7 Results report (plain automation)', {
+  return workflow('results', '8 Results report (plain automation)', {
     nodes: [
       calledByDesk(),
       getRows('Load log', TABLES.log, [220, 0]),

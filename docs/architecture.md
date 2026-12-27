@@ -4,7 +4,7 @@
 
 1. **Use the simplest type that works.** Arithmetic is plain code. AI is used only to read or write text. An agent is used only when the steps depend on the question.
 2. **AI suggests, code decides.** Prices, routes, rounds and saved data are controlled by code.
-3. **AI cannot change data.** Only the Products form and a note starting with "Sold:" write to the shop tables.
+3. **AI cannot change data.** Only the setup and product forms and a note starting with "Sold:" (in the shop's language) write to the shop tables.
 4. **Every request ends with an outcome.** `ready`, `corrected`, `handed over`, `stopped` or `failed`. The desk logs it.
 
 ## Data flow
@@ -24,16 +24,25 @@ flowchart LR
   log --> page[Result page]
 ```
 
-The desk sends each workflow the same input, `{ text, product }`, and gets back the same shape, `{ outcome, text, note, html }`. A new workflow needs a module, a line in `modules/desk/tasks.js`, one in `modules/desk/workflow.js`, one in `modules/index.js`, an id in `n8n/nodes.js` and a task in the router prompt.
+The desk sends each workflow the same input, `{ text, product, shop }`, and gets back the same shape, `{ outcome, text, note, html }`. To add one, see [customize.md](customize.md).
 
 The buyer reply shows the pattern: AI reads, code decides, AI writes, code checks.
 
-![Buyer reply workflow](images/4-buyer-reply.png)
+![Buyer reply workflow](images/5-buyer-reply.png)
+
+The listing team is a loop: a rejected draft goes back to the writer, at most 3 times.
+
+![Listing team workflow](images/7-listing-team.png)
+
+The sales analyst chooses its own tools, and its numbers are checked afterwards.
+
+![Sales analyst workflow](images/6-sales-analyst.png)
 
 ## Tables
 
 | Table | Columns | Written by |
 | --- | --- | --- |
+| `shop_settings` | key, language, currency | Shop setup |
 | `shop_products` | name, listPrice, minPrice, stock, facts | Products, Record sale |
 | `shop_sales` | product, quantity, total, soldAt | Record sale |
 | `shop_log` | task, product, outcome, note | Sales desk |

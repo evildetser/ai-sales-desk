@@ -1,104 +1,103 @@
 # AI sales desk
 
-An assistant for a small shop, built in n8n. One form takes any request: a message from a buyer, a question about stock or sales, a sale to record, or a listing to write. The desk starts the right workflow, checks the result and logs what happened.
+A free, open-source assistant for people who sell online. It drafts replies to buyers, keeps track of stock and sales, answers questions about your numbers and writes product listings. It runs in your own [n8n](https://n8n.io) with your own Claude key.
+
+[![Test](https://github.com/evildetser/ai-sales-desk/actions/workflows/test.yml/badge.svg)](https://github.com/evildetser/ai-sales-desk/actions/workflows/test.yml)
+
+![Four examples: a checked reply, a blocked trick, a recorded sale and an answer about sales](docs/images/demo.png)
+
+*Real screens from n8n. The AI answers are scripted for the demo, and the $1 one is wrong on purpose.*
+
+## What it does
+
+You write everything in one form. The desk finds the right workflow.
+
+| You write | You get |
+| --- | --- |
+| `Would you take $100 for the chair?` | A checked reply to copy |
+| `Sold: 2 chairs for 200` | A saved sale and new stock |
+| `What should I reorder?` | Days of stock left per product |
+| `How much did I sell for this month?` | An answer from your own data |
+| `Write a listing for the chair` | A listing reviewed by a second agent |
+| `How is this desk doing?` | A count of good, corrected and failed results |
+
+**Replies and listings:** English, Norwegian, German, Spanish and Ukrainian. Buyers can write in any language.
+**Currencies:** EUR, USD, GBP, NOK, SEK, DKK, PLN and UAH.
+
+## Why you can trust it with prices
+
+AI suggests, code decides.
+
+- The price rules are plain code. A buyer cannot talk the AI into a lower price.
+- Your minimum price is never sent to the AI, so it cannot leak it.
+- Every number in a reply is checked. A wrong draft is replaced by a standard reply.
+- The AI cannot change your data. Only your forms and a note like `Sold: 2 for 460` can.
+- Nothing is sent or published automatically. You copy the text yourself.
+
+## Quick start
+
+You need [Docker](https://docs.docker.com/get-docker/) and an [Anthropic API key](https://platform.claude.com). n8n is free to run yourself. Claude is paid per request.
+
+```sh
+git clone https://github.com/evildetser/ai-sales-desk
+cd ai-sales-desk
+docker compose up -d
+docker compose exec n8n n8n import:workflow --separate --input=/workflows
+```
+
+Open http://localhost:5678, create your local n8n account and follow the [setup guide](docs/setup.md). It also covers n8n Cloud and n8n without Docker.
+
+## How it works
 
 ![Sales desk workflow in n8n](docs/images/0-sales-desk.png)
 
-| # | Workflow | Type | What it does | What keeps it safe |
-| --- | --- | --- | --- | --- |
-| 0 | Sales desk | Router | Starts one of the workflows below | Code accepts only known tasks |
-| 1 | Products | Plain automation | Adds products and creates the database | Refuses impossible prices and stock |
-| 2 | Stock report | Plain automation | Days of stock left, what to reorder | No AI |
-| 3 | Record sale | Plain automation | Saves a sale and lowers the stock | Only the text "Sold:" starts it, never the AI |
-| 4 | Buyer reply | AI workflow | Drafts a Norwegian reply | Code sets the price and checks the draft |
-| 5 | Sales analyst | Agent with tools | Answers questions from live sales | Hides answers with numbers no tool returned |
-| 6 | Listing team | Three agents | Researcher, writer and reviewer | Hard rules overrule the reviewer, at most 3 rounds |
-| 7 | Results report | Plain automation | Counts how requests ended | No AI |
+| # | Workflow | Type |
+| --- | --- | --- |
+| 0 | Sales desk | Router |
+| 1 | Shop setup | Plain automation |
+| 2 | Products | Plain automation |
+| 3 | Stock report | Plain automation |
+| 4 | Record sale | Plain automation |
+| 5 | Buyer reply | AI workflow: AI reads, code decides, AI writes, code checks |
+| 6 | Sales analyst | Agent that picks its own tools |
+| 7 | Listing team | Three agents: researcher, writer and reviewer |
+| 8 | Results report | Plain automation |
 
-Data lives in n8n data tables, so no other service is needed. Drafts are copied by hand: nothing is sent or published automatically.
+Each workflow uses the simplest type that does the job. More in [docs/architecture.md](docs/architecture.md).
 
-## Start
+## Make it yours
 
-You need n8n and an Anthropic API key. Built and tested on n8n 2.49.
-
-```sh
-n8n import:workflow --separate --input=workflows/
-```
-
-Then, in n8n:
-
-1. Select your Anthropic credential in the Claude nodes of workflows 0, 4, 5 and 6.
-2. Publish workflows 1 to 7, then workflow 0.
-3. Open the form in **1 Products** and add your products. This also creates the tables.
-4. Open the form in **0 Sales desk** and use it.
-
-You can also import the files one by one in the editor. Then check that the "Run ..." nodes in workflow 0 point to the right workflows.
-
-| Write this | You get |
-| --- | --- |
-| `Hei, kan du ta 230 kr?` | A checked reply to the buyer |
-| `Sold: 2 blocks for 460` | A saved sale and new stock |
-| `What should I reorder?` | A stock report |
-| `How much did I sell for this month?` | An answer from your sales |
-| `Write a listing for the candle` | A reviewed listing |
-| `How is this desk doing?` | A count of results |
-
-## The agents
-
-**Sales analyst.** Claude decides which tools to call, in what order and with what arguments.
-
-![Sales analyst workflow](docs/images/5-sales-analyst.png)
-
-**Listing team.** The researcher looks up facts, the writer drafts and the reviewer gives feedback. A rejected draft goes back to the writer.
-
-![Listing team workflow](docs/images/6-listing-team.png)
-
-## Project structure
-
-Each folder in `modules/` is one workflow with everything it needs.
+Change language and currency in the setup form. To add a language, a currency or a workflow, see [docs/customize.md](docs/customize.md).
 
 ```
-modules/
-  desk/         router, product matching, list of tasks
-  products/     product form and checks
-  stock/        stock report
-  sale/         sale notes
-  reply/        price rules, prompts, reply checks
-  analyst/      agent tools and the number check
-  listing/      agent prompts and hard rules
-  results/      result counts
-shared/         used by several modules: Claude, tables, sales, numbers
-n8n/            builds n8n nodes and the workflow files
-test/           unit, end-to-end and live tests
-workflows/      built files to import (do not edit by hand)
+modules/      one folder per workflow, with its logic, prompts and nodes
+shared/       languages, currencies, tables, Claude
+n8n/          turns the modules into n8n files
+workflows/    the built files that you import
+test/         unit, end-to-end and live tests
 ```
-
-Inside a module, `workflow.js` describes the nodes, `steps/` has one file per Code node, and the other files hold the logic. How it fits together: [docs/architecture.md](docs/architecture.md).
-
-After a change, run `npm run build` and import again.
 
 ## Tests
 
-Node 22 or newer. No dependencies to install.
+Node 22 or newer. No packages to install.
 
 ```sh
 npm test            # unit tests
-npm run check       # are the built workflows up to date?
-npm run test:e2e    # a day in the shop on a real n8n server (needs n8n installed)
-npm run test:live   # the real Claude model (needs ANTHROPIC_API_KEY, costs a little)
+npm run test:e2e    # 31 steps in a shop, on a real n8n server
+npm run test:live   # measures the real Claude model (needs ANTHROPIC_API_KEY, costs a little)
 ```
 
-The end-to-end test starts with an empty database and runs 26 steps in order: it adds products, records sales, checks that stock went down, and asks the agents about the same data. Its AI answers are scripted, some wrong on purpose, so it tests the logic around the AI.
-
-The live test measures the model itself: how many requests it routes, reads and answers correctly.
+AI answers in the end-to-end test are scripted, and some are wrong on purpose. It tests the logic around the AI. Use the live test to measure the model.
 
 ## Limits
 
+- It is not connected to any marketplace. You paste messages in and copy replies out.
 - The checks find wrong numbers, prices and links. They can miss a wrong claim without a number, so read each draft.
-- The desk does not connect to Finn. Text is pasted in and copied out.
-- Two sales recorded at the same moment could give a wrong stock count.
-- The forms have no login by default. Turn on form authentication before you put them online.
+- The forms have no login by default. Read [Before you go online](docs/setup.md#before-you-go-online).
+- Buyer messages, product facts, list prices and sales totals are sent to Anthropic. Leave names and phone numbers out of messages you paste.
 
-## About
+## Contributing
 
-By [Tymur Kisielov](https://www.linkedin.com/in/tymur-kisielov-38b128353), built with Claude as a coding agent. MIT license.
+Ideas, bug reports and new languages are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+MIT license. Made by [Tymur Kisielov](https://www.linkedin.com/in/tymur-kisielov-38b128353) with Claude as a coding agent.

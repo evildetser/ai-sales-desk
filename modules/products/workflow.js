@@ -1,6 +1,6 @@
 import { TABLES } from '../../shared/tables.js';
-import { INPUT, form, from, ifEquals, resultPage, step, workflow } from '../../n8n/nodes.js';
-import { createTable, saveRow } from '../../n8n/table-nodes.js';
+import { allFrom, form, from, ifEquals, resultPage, step, workflow } from '../../n8n/nodes.js';
+import { getRows, saveRow } from '../../n8n/table-nodes.js';
 
 const field = (fieldLabel, fieldType, placeholder) => ({
   fieldLabel,
@@ -14,40 +14,41 @@ const FORM = {
   formDescription: 'Use the same name again to update a product.',
   formFields: {
     values: [
-      field('Name', 'text', 'Beeswax block 500 g'),
-      field('List price', 'number', '260'),
-      field('Minimum price', 'number', '220'),
+      field('Name', 'text', 'Oak chair'),
+      field('List price', 'number', '120'),
+      field('Minimum price', 'number', '95'),
       field('Stock', 'number', '6'),
-      field('Facts', 'textarea', 'Beeswax block, 500 g. Pickup in Voss.'),
+      field('Facts', 'textarea', 'Oak chair, 45 cm seat height, made in 2019. Pickup in Bergen.'),
     ],
   },
 };
 
 export function products() {
-  return workflow('products', '1 Products (start here)', {
+  return workflow('products', '2 Products', {
     nodes: [
       form('Product form', FORM, 'shop-products', [0, 0]),
-      step('Read product', 'products/read-product', [INPUT], [220, 0]),
-      ifEquals('Valid?', '={{ $json.status }}', 'valid', [440, 0]),
-      createTable('Create products table', TABLES.products, [660, -100]),
-      createTable('Create sales table', TABLES.sales, [880, -100]),
-      createTable('Create log table', TABLES.log, [1100, -100]),
+      getRows('Load settings', TABLES.settings, [220, 0]),
+      step(
+        'Read product',
+        'products/read-product',
+        [from('Product form'), allFrom('Load settings')],
+        [440, 0],
+      ),
+      ifEquals('Valid?', '={{ $json.status }}', 'valid', [660, 0]),
       saveRow(
         'Save product',
         TABLES.products,
         { match: 'name', row: from('Read product', 'row') },
-        [1320, -100],
+        [880, -100],
       ),
-      step('Show product', 'products/show-product', [from('Read product')], [1540, 0]),
-      resultPage('Show result', 'shop-products-result', from('Show product'), [1760, 0]),
+      step('Show product', 'products/show-product', [from('Read product')], [1100, 0]),
+      resultPage('Show result', 'shop-products-result', from('Show product'), [1320, 0]),
     ],
     links: [
-      ['Product form', 'Read product'],
+      ['Product form', 'Load settings'],
+      ['Load settings', 'Read product'],
       ['Read product', 'Valid?'],
-      ['Valid?', 'Create products table', 0],
-      ['Create products table', 'Create sales table'],
-      ['Create sales table', 'Create log table'],
-      ['Create log table', 'Save product'],
+      ['Valid?', 'Save product', 0],
       ['Save product', 'Show product'],
       ['Valid?', 'Show product', 1],
       ['Show product', 'Show result'],

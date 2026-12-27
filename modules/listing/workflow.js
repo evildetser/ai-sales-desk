@@ -14,15 +14,18 @@ import { getRows } from '../../n8n/table-nodes.js';
 import { shopTools } from '../analyst/tool-nodes.js';
 import { RESEARCHER_PROMPT, REVIEWER_PROMPT, WRITER_PROMPT } from './prompts.js';
 
+// The step "Collect data" prepares `listPriceText` and `shop`, so every agent sees the same price and language.
+const data = (field) => `$("Collect data").first().json.${field}`;
+
 const RESEARCH = '={{ "Product: " + $json.product.name + "\\nThe seller asks: " + $json.text }}';
-const WRITE = `={{ "Brief:\\n" + $("Researcher").first().json.output + ($json.feedback ? "\\n\\nYour last draft:\\n" + $json.listing + "\\n\\nFeedback:\\n" + $json.feedback : "") }}`;
-const REVIEW = `={{ "Facts: " + $("Collect data").first().json.product.facts + " List price: " + $("Collect data").first().json.product.listPrice + " kr.\\n\\nListing:\\n" + $json.output }}`;
+const WRITE = `={{ "Write in: " + ${data('shop.language')} + "\\nList price: " + ${data('listPriceText')} + "\\n\\nBrief:\\n" + $("Researcher").first().json.output + ($json.feedback ? "\\n\\nYour last draft:\\n" + $json.listing + "\\n\\nFeedback:\\n" + $json.feedback : "") }}`;
+const REVIEW = `={{ "Language: " + ${data('shop.language')} + "\\nFacts: " + ${data('product.facts')} + "\\nList price: " + ${data('listPriceText')} + "\\n\\nListing:\\n" + $json.output }}`;
 
 export function listing(ai) {
   const collect = [from('Called by the desk'), allFrom('Load products'), allFrom('Load sales')];
   const judge = [INPUT, "$('Writer').first(0, $runIndex).json", from('Called by the desk'), '$runIndex'];
 
-  return workflow('listing', '6 Listing team (three agents)', {
+  return workflow('listing', '7 Listing team (three agents)', {
     nodes: [
       calledByDesk(),
       getRows('Load products', TABLES.products, [220, 0]),

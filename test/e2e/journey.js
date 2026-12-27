@@ -27,7 +27,25 @@ const ask = (name, request, ai, expect, hint = '') => ({
   expect,
 });
 
+const setUp = (name, language, currency, expect) => ({
+  name,
+  form: 'shop-setup',
+  fields: [language, currency],
+  ai: {},
+  expect,
+});
+
 export const JOURNEY = [
+  ask(
+    'Before setup, the desk points to the setup form',
+    'What should I reorder?',
+    { router: task('stock') },
+    ['Set up your shop first'],
+  ),
+  setUp('Setup creates the shop', 'Norwegian', 'NOK', [
+    'Your shop is ready',
+    'Replies in Norwegian, prices in NOK',
+  ]),
   ask('An empty shop is told what to do', 'What should I reorder?', { router: task('stock') }, [
     'No products yet',
   ]),
@@ -175,8 +193,19 @@ export const JOURNEY = [
   ask('AI service goes down inside the agent', 'Revenue?', { router: task('analysis'), analyst: ['DOWN'] }, [
     'The analyst could not answer.',
   ]),
+  setUp('The shop switches to English and dollars', 'English', 'USD', ['Replies in English, prices in USD']),
+  save('A product in dollars', product('Oak chair', 120, 95, 4, 'Oak chair, made in 2019.'), [
+    '$120, 4 in stock',
+  ]),
+  ask(
+    'Standard reply follows the new language',
+    'Would you take $20 for the chair?',
+    { router: task('reply'), reader: [offer(20)], replier: ['Sure, $20 is fine!'] },
+    ['Hi, and thanks for the offer! I can go down to $110.', 'AI draft blocked'],
+  ),
+
   ask('Results report counts the whole day', 'How is this desk doing?', { router: task('results') }, [
-    '20 requests so far:',
+    '22 requests so far:',
     '9 ready to use',
     '1 failed',
   ]),
