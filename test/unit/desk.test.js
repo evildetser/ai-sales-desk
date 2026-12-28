@@ -17,6 +17,7 @@ test('finds the product by its distinctive words', () => {
   assert.equal(matchProduct('two candles please', PRODUCTS), CANDLE);
   assert.equal(matchProduct('BLOCK', PRODUCTS), BLOCK);
   assert.equal(matchProduct('beeswax', PRODUCTS), null);
+  assert.equal(matchProduct('lamp', [BLOCK, { name: 'Lampe' }]).name, 'Lampe');
   assert.equal(matchProduct('Kan du ta 500 kr?', PRODUCTS), null);
   assert.equal(matchProduct('anything', [BLOCK]), BLOCK);
   assert.equal(matchProduct('block', []), null);

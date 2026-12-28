@@ -1,9 +1,8 @@
+import { hasLink } from '../../shared/links.js';
 import { findPrices, formatMoney } from '../../shared/money.js';
 import { findNumbers } from '../../shared/numbers.js';
 
 export const MAX_ROUNDS = 3;
-
-const LINK = /https?:|www\./i;
 
 /** Hard rules that no reviewer agent can wave through. */
 export function listingProblems(listing, product, shop) {
@@ -16,7 +15,7 @@ export function listingProblems(listing, product, shop) {
   if (unknown.length) problems.push(`Remove numbers that are not in the facts: ${unknown.join(', ')}.`);
   if (!findPrices(listing, shop).includes(product.listPrice))
     problems.push(`State the price: ${formatMoney(product.listPrice, shop)}.`);
-  if (LINK.test(listing)) problems.push('Remove the link.');
+  if (hasLink(listing)) problems.push('Remove the link.');
   return problems;
 }
 

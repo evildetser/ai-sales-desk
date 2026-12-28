@@ -27,7 +27,7 @@ test('understands other currencies', () => {
 });
 
 test('writes prices the way the shop does', () => {
-  assert.equal(formatMoney(227.5, SHOP), '227,5 kr');
-  assert.equal(formatMoney(227.5, { language: 'English', currency: 'USD' }), '$227.5');
+  assert.equal(formatMoney(227.5, SHOP), '227,50 kr');
+  assert.equal(formatMoney(227.5, { language: 'English', currency: 'USD' }), '$227.50');
   assert.equal(formatMoney(95, null), '95 €');
 });

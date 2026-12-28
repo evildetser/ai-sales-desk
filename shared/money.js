@@ -7,10 +7,11 @@ const AMOUNT = String.raw`(\d+(?:[.,]\d+)?)`;
 const currencyOf = (shop) => CURRENCIES[shop?.currency] ?? CURRENCIES[DEFAULT_CURRENCY];
 const languageOf = (shop) => LANGUAGES[shop?.language] ?? LANGUAGES[DEFAULT_LANGUAGE];
 
-/** 227.5 -> "227,5 kr" or "$227.5", depending on the shop. */
+/** 227.5 -> "227,50 kr" or "$227.50", depending on the shop. */
 export function formatMoney(amount, shop) {
   const { symbol, before } = currencyOf(shop);
-  const number = String(amount).replace('.', languageOf(shop).decimal);
+  const text = Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
+  const number = text.replace('.', languageOf(shop).decimal);
   return before ? `${symbol}${number}` : `${number} ${symbol}`;
 }
 

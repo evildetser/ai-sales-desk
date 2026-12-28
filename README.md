@@ -92,7 +92,7 @@ AI answers in the end-to-end test are scripted, and some are wrong on purpose. I
 ## Limits
 
 - It is not connected to any marketplace. You paste messages in and copy replies out.
-- The checks find wrong numbers, prices and links. They can miss a wrong claim without a number, so read each draft.
+- The checks find wrong numbers, prices and links. They can miss a wrong claim written in words, such as "half price", so read each draft.
 - The forms have no login by default. Read [Before you go online](docs/setup.md#before-you-go-online).
 - Buyer messages, product facts, list prices and sales totals are sent to Anthropic. Leave names and phone numbers out of messages you paste.
 

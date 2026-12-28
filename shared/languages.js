@@ -1,5 +1,5 @@
 // Everything that depends on the language of the shop. To add a language, copy a block and translate it.
-// `sold` and `total` are the words for sale notes, such as "Sold: 2 for 460".
+// `sold`, `total` and `each` are the words for sale notes, such as "Sold: 2 for 230 each".
 
 export const DEFAULT_LANGUAGE = 'English';
 
@@ -8,6 +8,7 @@ export const LANGUAGES = {
     decimal: '.',
     sold: 'sold',
     total: 'for',
+    each: 'each|apiece',
     replies: {
       accept: (total, quantity) =>
         `Hi! Yes, that works. The price is ${total}${quantity > 1 ? ` for ${quantity}` : ''}. When would you like to pick it up?`,
@@ -21,6 +22,7 @@ export const LANGUAGES = {
     decimal: ',',
     sold: 'solgt',
     total: 'for|til',
+    each: 'hver|per stk|pr stk|stykket',
     replies: {
       accept: (total, quantity) =>
         `Hei! Ja, det er greit. Prisen blir ${total}${quantity > 1 ? ` for ${quantity} stk` : ''}. Når passer det å hente?`,
@@ -34,6 +36,7 @@ export const LANGUAGES = {
     decimal: ',',
     sold: 'verkauft',
     total: 'für',
+    each: 'je|pro stück|das stück',
     replies: {
       accept: (total, quantity) =>
         `Hallo! Ja, das passt. Der Preis ist ${total}${quantity > 1 ? ` für ${quantity} Stück` : ''}. Wann möchten Sie es abholen?`,
@@ -47,6 +50,7 @@ export const LANGUAGES = {
     decimal: ',',
     sold: 'vendido',
     total: 'por',
+    each: 'cada|por unidad',
     replies: {
       accept: (total, quantity) =>
         `¡Hola! Sí, de acuerdo. El precio es ${total}${quantity > 1 ? ` por ${quantity} unidades` : ''}. ¿Cuándo le viene bien recogerlo?`,
@@ -59,6 +63,7 @@ export const LANGUAGES = {
     decimal: ',',
     sold: 'продано',
     total: 'за',
+    each: 'кожен|кожна|кожне|за штуку|за шт',
     replies: {
       accept: (total, quantity) =>
         `Вітаю! Так, домовилися. Ціна ${total}${quantity > 1 ? ` за ${quantity} шт.` : ''}. Коли вам зручно забрати?`,

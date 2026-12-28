@@ -19,7 +19,9 @@ test('blocks a wrong price, even next to the right one', () => {
 
 test('blocks invented numbers, links, long and empty replies', () => {
   assert.deepEqual(check('240 kr. Brenner i 45 timer.'), ['unknown number: 45']);
-  assert.deepEqual(check('240 kr. https://pay.example'), ['contains a link']);
+  assert.deepEqual(check('240 kr. https://pay.example'), ['contains a link or email']);
+  assert.deepEqual(check('240 kr. Betal på pay.example.com'), ['contains a link or email']);
+  assert.deepEqual(check('240 kr. Skriv til a@b.no'), ['contains a link or email']);
   assert.deepEqual(check(`240 kr ${'a'.repeat(600)}`), ['too long']);
   assert.deepEqual(check(''), ['empty reply']);
 });

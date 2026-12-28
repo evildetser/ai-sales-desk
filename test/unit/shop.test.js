@@ -47,6 +47,10 @@ test('reads sale notes', () => {
 });
 
 test('reads sale notes in every language', () => {
+  assert.deepEqual(parseSale('Sold: 2 chairs for 100 each'), { quantity: 2, total: 200 });
+  assert.deepEqual(parseSale('Solgt: 3 for 50 kr per stk'), { quantity: 3, total: 150 });
+  assert.deepEqual(parseSale('Продано: 2 за 500 грн за штуку'), { quantity: 2, total: 1000 });
+  assert.equal(parseSale('Sold: 10 for 3 for 200'), null);
   assert.deepEqual(parseSale('Sold: 2 chairs for $1,200'), { quantity: 2, total: 1200 });
   assert.deepEqual(parseSale('Verkauft: 2 für 190'), { quantity: 2, total: 190 });
   assert.deepEqual(parseSale('Vendido: 1 silla por 95,50 €'), { quantity: 1, total: 95.5 });
