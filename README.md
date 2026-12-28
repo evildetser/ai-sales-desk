@@ -41,7 +41,7 @@ You need [Docker](https://docs.docker.com/get-docker/) and an [Anthropic API key
 ```sh
 git clone https://github.com/evildetser/ai-sales-desk
 cd ai-sales-desk
-docker compose up -d
+docker compose up -d --wait
 docker compose exec n8n n8n import:workflow --separate --input=/workflows
 ```
 

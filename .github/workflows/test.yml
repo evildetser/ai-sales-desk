@@ -32,9 +32,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose up -d
-      - name: Wait for n8n
-        run: timeout 120 sh -c 'until curl -sf http://localhost:5678/healthz; do sleep 2; done'
+      - run: docker compose up -d --wait
       - run: docker compose exec -T n8n n8n import:workflow --separate --input=/workflows
       - name: All nine workflows are there
         run: test "$(docker compose exec -T n8n n8n list:workflow | grep -c salesDesk)" -eq 9
